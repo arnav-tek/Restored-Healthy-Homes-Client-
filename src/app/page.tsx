@@ -21,7 +21,7 @@ import {
 import { HomeStatistics } from "@/features/home/home-statistics";
 import { ReviewProcess } from "@/features/home/review-process";
 import { FeaturedExamples } from "@/features/home/featured-examples";
-import { HeroVideo } from "@/features/home/hero-video";
+import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "Find healthy-home specialists",
@@ -42,7 +42,9 @@ export default async function Home() {
   return (
     <>
       <section className="home-hero">
-        <HeroVideo />
+        <div className="hero-photo-backdrop" aria-hidden="true">
+          <Image src="/media/daylight-living-room.webp" alt="" fill preload sizes="100vw" />
+        </div>
         <div className="container home-hero-inner">
           <div className="hero-copy">
             <p className="hero-kicker section-tag section-tag-inverse">

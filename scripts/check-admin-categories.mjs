@@ -63,16 +63,13 @@ async function rpc(uid, name, payload) {
   );
 }
 const get = () => rpc(admin, "rhh_admin_categories", { action: "get" });
-const original = (
-  await db.query(
-    "select id,name,monthly_usd,billing_key,active from rhh.categories order by id",
-  )
-).rows;
-eq(original.length, 8);
-eq(
-  original.map((c) => c.monthly_usd).sort((x, y) => x - y),
-  [79, 79, 129, 129, 129, 129, 129, 200],
-);
+const readCatalog = async () =>
+  (
+    await db.query(
+      "select id,name,monthly_usd,billing_key,active from rhh.categories order by id",
+    )
+  ).rows;
+eq((await readCatalog()).length, 8);
 let saved = await get();
 eq(saved.version, 1);
 eq(saved.history, []);
@@ -177,6 +174,50 @@ const relatedBefore = (
     [pid],
   )
 ).rows[0];
+const pricingMigration = await readFile(
+  new URL(
+    "../supabase/migrations/20261202210437_december_3_category_prices.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+const beforePricing = await readCatalog();
+await db.exec("begin");
+await db.exec(`
+  alter table rhh.categories disable trigger protect_category_configuration;
+  update rhh.categories set monthly_usd=88 where id='mold-inspection';
+  alter table rhh.categories enable trigger protect_category_configuration;
+`);
+await assert.rejects(
+  () => db.exec(pricingMigration),
+  /Unexpected December 3 category pricing baseline/,
+);
+checks++;
+await db.exec("rollback");
+eq(await readCatalog(), beforePricing);
+await db.exec(pricingMigration);
+const original = await readCatalog();
+eq(
+  original,
+  beforePricing.map((category) =>
+    ["mold-inspection", "healthy-builders"].includes(category.id)
+      ? { ...category, monthly_usd: 129 }
+      : category,
+  ),
+);
+eq(Object.fromEntries(original.map((category) => [category.id, category.monthly_usd])), {
+  "health-practitioners": 129,
+  "healthy-builders": 129,
+  "healthy-designers": 129,
+  "healthy-renovations": 129,
+  "healthy-trades": 129,
+  "mold-detection-dogs": 79,
+  "mold-inspection": 129,
+  "mold-remediation": 129,
+  "test-specialty": 123,
+});
+await db.exec(pricingMigration);
+eq(await readCatalog(), original);
 const rename = {
   action: "rename",
   id: "mold-inspection",
@@ -258,6 +299,8 @@ const pub = await as(
     (await db.query("select public.rhh_public_categories() r")).rows[0].r,
 );
 eq(pub.find((c) => c.id === "mold-inspection").name, rename.name);
+eq(pub.find((c) => c.id === "mold-inspection").monthlyUsd, 129);
+eq(member.catalog.find((c) => c.id === "mold-inspection").monthlyUsd, 129);
 assert.doesNotMatch(
   JSON.stringify(pub),
   /billingKey|actorId|reason|category_changes/,
@@ -285,6 +328,14 @@ const unchanged = await rpc(admin, "rhh_admin_categories", {
 eq(unchanged.unchanged, true);
 eq(unchanged.version, 3);
 eq(unchanged.history.length, 2);
+for (const uid of [a, admin]) {
+  await as(uid, () =>
+    denied(
+      () => db.exec("update rhh.categories set monthly_usd=1 where id='mold-inspection'"),
+      "42501",
+    ),
+  );
+}
 await denied(
   () =>
     db.exec(

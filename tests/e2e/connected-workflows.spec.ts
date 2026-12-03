@@ -241,7 +241,7 @@ test("accepted category/profile/free-call changes reach public cards, profile, h
   ).toContainText("Connected Inspection Specialists");
   await expect(
     page.locator('[data-category-id="mold-inspection"]'),
-  ).toContainText("$79");
+  ).toContainText("$129");
   await expect(page.locator(`[data-category-id="${addedId}"]`)).toContainText(
     "Provisional demo price",
   );

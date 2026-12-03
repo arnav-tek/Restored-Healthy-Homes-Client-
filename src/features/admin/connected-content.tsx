@@ -205,7 +205,12 @@ export function ConnectedContent({
   ) {
     return Object.entries(contentFields[k]).map(([name, [label, maximum]]) => (
       <div className="search-field" key={name}>
-        <label htmlFor={`content-${name}`}>{label}</label>
+        <label htmlFor={`content-${name}`}>
+          {k === "homeowner-guide"
+            ? (categories.find((category) => category.id === name)?.name ??
+              label)
+            : label}
+        </label>
         {name === "category" || name === "kind" ? (
           <select
             id={`content-${name}`}
@@ -235,6 +240,19 @@ export function ConnectedContent({
         <span className="field-help">
           Up to {maximum.toLocaleString("en-US")} characters.
         </span>
+        {name === "body" && k === "contact" && (
+          <p className="field-help">
+            Start with “## Email Us” and the response note. Use a “## ” heading
+            for each contact reason, with blank lines between blocks.
+          </p>
+        )}
+        {name === "body" && k === "disclaimer" && (
+          <p className="field-help">
+            Start with the fixed “Last updated: ” date. Separate headings and
+            paragraphs with blank lines, use “- ” for list items, and put the
+            contact email in its own paragraph.
+          </p>
+        )}
       </div>
     ));
   }
@@ -245,6 +263,17 @@ export function ConnectedContent({
         edits leave the current published version unchanged. Plain text supports
         paragraphs and headings beginning with “## ”; HTML is displayed as text.
       </p>
+      {((selected === "new" && kind === "homeowner-guide") ||
+        doc?.kind === "homeowner-guide") && (
+        <p className="field-help">
+          For each specialty, enter the introduction, a “## ” credentials
+          heading, one “Credential | Meaning” per line, a “## ” questions
+          heading, one “- ” question per line, and the closing note. Put blank
+          lines between blocks. For Healthy Home Trades, place the extra heading
+          and its “- ” list before the questions. Resolve editorial review
+          before approving publication.
+        </p>
+      )}
       <p role="status">{busy ? "Loading…" : notice}</p>
       <p role="alert" className="field-error">
         {error}
@@ -437,12 +466,13 @@ export function ConnectedContent({
             <summary>Preview saved draft (administrator only)</summary>
             <ContentPreview
               content={{ kind: doc.kind, key: doc.key, fields: doc.fields }}
+              categories={categories}
             />
           </details>
           {doc.published && (
             <details>
               <summary>Compare currently published version</summary>
-              <ContentPreview content={doc.published} />
+              <ContentPreview content={doc.published} categories={categories} />
             </details>
           )}
           <form

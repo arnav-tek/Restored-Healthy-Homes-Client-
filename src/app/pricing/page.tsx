@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MembershipTable } from "@/features/member/membership-table";
 import { MembershipTableView } from "@/features/member/membership-table-view";
 import { applicationMode } from "@/domain/config";
+import { formatMonthlyPrice } from "@/domain/categories";
 
 export const metadata: Metadata = {
   title: "Membership Pricing",
@@ -22,6 +23,12 @@ export default async function PricingPage() {
           return [];
         })
       : await directoryRepository.getCategories();
+  const standardRate = categories.find(
+    (category) => category.id === "mold-inspection",
+  );
+  const dogsRate = categories.find(
+    (category) => category.id === "mold-detection-dogs",
+  );
 
   return (
     <div className="pricing-page container">
@@ -87,7 +94,16 @@ export default async function PricingPage() {
       >
         <div className="pricing-section-heading" data-scroll-reveal>
           <h2 id="membership-heading">Find your membership</h2>
-          <p>Compare monthly membership prices for your specialty.</p>
+          {standardRate && dogsRate ? (
+            <p>
+              New professional members get their first month free. After that,
+              membership is {formatMonthlyPrice(standardRate.monthlyUsd)}/month,
+              or {formatMonthlyPrice(dogsRate.monthlyUsd)}/month for Mold
+              Detection Dogs.
+            </p>
+          ) : (
+            <p>Compare monthly membership prices for your specialty.</p>
+          )}
         </div>
 
         <div className="pricing-table-card" data-scroll-reveal>

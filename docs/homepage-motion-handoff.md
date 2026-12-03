@@ -1,5 +1,13 @@
 # Homepage video, motion and remaining client updates
 
+## Static homepage photograph — 4 December 2026
+
+Demo and connected mode now share a preloaded, server-rendered decorative photograph. The desktop gradient shades the copy and opens onto the oak staircase on the right. Below 821px a vertical gradient protects the stacked headline, search and statistics.
+
+The local asset `public/media/daylight-living-room.webp` is 2200 × 1414 pixels and 359,612 bytes. Its color overlay is separate in `globals.css`. The former JPEG remains a profile-upload test fixture. The homepage MP4 and its playback component were removed. [Original Pexels photograph 1571460](https://images.pexels.com/photos/1571460/pexels-photo-1571460.jpeg) · [Pexels license](https://www.pexels.com/license/)
+
+Typecheck, lint, all 230 unit tests, the demo build and 15 focused Chromium cases passed, including first render with JavaScript disabled. On the local connected homepage at 1440, 768, 390 and 320 pixels, the image decoded, keyboard focus remained visible, category search opened the filtered directory and the page had no horizontal overflow or MP4 requests. Screenshots are in `output/playwright/hero-photo-*.png`.
+
 ## GitHub and Vercel publication — 3 November 2026
 
 Published the homepage refresh after the user's explicit instruction. Application source commit: [`90c139a09ac5f5fe332fba5c4d8261e4e3755451`](https://github.com/arnav-tek/Restored-Healthy-Homes-Client-/commit/90c139a09ac5f5fe332fba5c4d8261e4e3755451), pushed to `main`. Separate local sign-in illustration/component/CSS work was excluded from both the commit and deployment.

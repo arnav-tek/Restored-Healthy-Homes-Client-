@@ -51,7 +51,10 @@ export function Footer({ connected = false }: { connected?: boolean }) {
             ·
           </span>
           <Link href="/privacy">Privacy</Link>
-          {connected && <Link href="/disclaimer">Disclaimer</Link>}
+          <span className="footer-legal-sep" aria-hidden="true">
+            ·
+          </span>
+          <Link href="/disclaimer">Legal Disclaimer</Link>
           <span className="footer-legal-sep" aria-hidden="true">
             ·
           </span>

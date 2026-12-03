@@ -45,14 +45,6 @@ export default function ContactPage() {
             address and support information will appear here before launch.
           </p>
         </div>
-        <div>
-          <h2>For Specialists</h2>
-          <p>
-            Interested in listing your business or learning more about
-            membership options? Explore our membership pricing or submit an
-            application directly.
-          </p>
-        </div>
         <div className="public-page-actions">
           <ButtonLink href="/list-your-business">
             List Your Business <ArrowRight size={16} aria-hidden="true" />

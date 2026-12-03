@@ -1,3 +1,5 @@
+import { guideCategories } from "./homeowner-guide";
+
 export const contentKinds = [
   "resource",
   "pathway",
@@ -6,6 +8,7 @@ export const contentKinds = [
   "terms",
   "privacy",
   "disclaimer",
+  "homeowner-guide",
 ] as const;
 export type ContentKind = (typeof contentKinds)[number];
 export const contentLabels: Record<ContentKind, string> = {
@@ -15,7 +18,8 @@ export const contentLabels: Record<ContentKind, string> = {
   contact: "Contact",
   terms: "Terms",
   privacy: "Privacy",
-  disclaimer: "Disclaimer",
+  disclaimer: "Legal Disclaimer",
+  "homeowner-guide": "Homeowner certification guide",
 };
 // Plain text only. URLs have separate validated fields; never interpret editor HTML.
 export const contentFields: Record<
@@ -70,6 +74,13 @@ export const contentFields: Record<
     title: ["Title", 120],
     summary: ["Page description", 350],
     body: ["Client-supplied disclaimer", 10000],
+  },
+  "homeowner-guide": {
+    title: ["Guide title", 120],
+    introduction: ["Guide introduction", 1500],
+    ...Object.fromEntries(
+      guideCategories.map(([id, name]) => [id, [name, 6000] as const]),
+    ),
   },
 };
 export type ContentFields = Record<string, string>;

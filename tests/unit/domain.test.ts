@@ -19,10 +19,10 @@ test("exact agreed categories and monthly USD prices; unique stable IDs and bill
   assert.deepEqual(
     categories.map(({ name, monthlyUsd }) => [name, monthlyUsd]),
     [
-      ["Mold Testing / Inspectors", 79],
+      ["Mold Testing / Inspectors", 129],
       ["Mold Remediation", 129],
       ["Healthy Home Renovations", 129],
-      ["Healthy Home Builders", 200],
+      ["Healthy Home Builders", 129],
       ["Healthy Home Trades", 129],
       ["Healthy Home Designers", 129],
       ["Health Practitioners (Physicians, Nutritionists, Naturopaths)", 129],

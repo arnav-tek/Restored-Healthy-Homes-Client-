@@ -41,10 +41,10 @@ test("category reordering and renaming cannot change education associations or c
       categories.map(({ id, monthlyUsd }) => [id, monthlyUsd]),
     ),
     {
-      "mold-inspection": 79,
+      "mold-inspection": 129,
       "mold-remediation": 129,
       "healthy-renovations": 129,
-      "healthy-builders": 200,
+      "healthy-builders": 129,
       "healthy-trades": 129,
       "healthy-designers": 129,
       "health-practitioners": 129,

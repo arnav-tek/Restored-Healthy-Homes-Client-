@@ -8,11 +8,15 @@ import { getEducationPathways } from "@/data/content/education";
 import { ButtonLink } from "@/components/ui/button";
 
 import { EducationPathways } from "@/features/education/education-pathways";
+import {
+  EducationDestinations,
+  HomeownerGuide,
+} from "@/features/education/homeowner-guide";
 
 export const metadata: Metadata = {
   title: "Certifications",
   description:
-    "Explore external education and certification pathways for healthy-home professionals, with provider references and guidance on choosing a specialty.",
+    "Find the homeowner certification guide and explore external training pathways for healthy-home professionals.",
 };
 
 export default async function EducationPage() {
@@ -43,15 +47,24 @@ export default async function EducationPage() {
               work and location.
             </p>
           </div>
+          <EducationDestinations />
         </div>
       </header>
 
-      <EducationPathways
-        pathways={pathways.map(({ category, pathway }) => ({
-          category: { id: category.id, name: category.name },
-          pathway,
-        }))}
-      />
+      <HomeownerGuide />
+      <section
+        id="professional-training"
+        tabIndex={-1}
+        className="education-training"
+      >
+        <h2>Professional training pathways</h2>
+        <EducationPathways
+          pathways={pathways.map(({ category, pathway }) => ({
+            category: { id: category.id, name: category.name },
+            pathway,
+          }))}
+        />
+      </section>
 
       {/* Join our directory CTA banner */}
       <aside

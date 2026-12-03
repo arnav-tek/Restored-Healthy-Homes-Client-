@@ -95,14 +95,14 @@ test("profile sample can be removed and the same file selected again", async ({
   await expect(page.getByAltText("Local business photo preview")).toBeVisible();
 });
 
-test("static hero requests one optimized poster and no video", async ({
+test("static hero loads the optimized photograph and no video", async ({
   page,
 }) => {
   const originalPosters: string[] = [];
   const videos: string[] = [];
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
-    if (path === "/media/demo-living-room.jpg") originalPosters.push(path);
+    if (path === "/media/daylight-living-room.webp") originalPosters.push(path);
     if (path === "/media/demo-living-room.mp4") videos.push(path);
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -110,7 +110,7 @@ test("static hero requests one optimized poster and no video", async ({
   await expect(
     page.getByRole("button", { name: /background video/ }),
   ).toHaveCount(0);
-  const poster = page.locator(".hero-video-backdrop img");
+  const poster = page.locator(".hero-photo-backdrop img");
   await expect
     .poll(() =>
       poster.evaluate(

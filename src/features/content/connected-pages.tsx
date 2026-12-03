@@ -11,6 +11,10 @@ import { contentKey } from "@/validation/site-content";
 import { ContentPreview } from "./content-preview";
 import { AboutView } from "./about-view";
 import { EducationPathwaysView } from "@/features/education/education-pathways-view";
+import {
+  EducationDestinations,
+  HomeownerGuide,
+} from "@/features/education/homeowner-guide";
 export { siteMetadata } from "./metadata";
 function PendingContent({
   title,
@@ -40,7 +44,7 @@ function PendingContent({
 export async function ConnectedSitePage({
   kind,
 }: {
-  kind: Exclude<ContentKind, "resource" | "pathway">;
+  kind: Exclude<ContentKind, "resource" | "pathway" | "homeowner-guide">;
 }) {
   let item: PublishedContent | undefined,
     error = false;
@@ -112,19 +116,7 @@ export async function ConnectedSitePage({
   return (
     <div className="container public-content-page resources-page">
       {item ? (
-        <>
-          <ContentPreview content={item} />
-          {kind === "contact" && (
-            <div className="public-page-actions">
-              <Link className="button" href="/list-your-business">
-                List Your Business
-              </Link>
-              <Link className="text-link" href="/pricing">
-                Membership pricing
-              </Link>
-            </div>
-          )}
-        </>
+        <ContentPreview content={item} />
       ) : (
         <>
           <header className="public-page-intro">
@@ -273,9 +265,10 @@ export async function ConnectedArticle({ slug }: { slug: string }) {
   );
 }
 export async function ConnectedEducation() {
-  const [catalogResult, contentResult] = await Promise.allSettled([
+  const [catalogResult, contentResult, guideResult] = await Promise.allSettled([
     loadPublicCategoryCatalog(),
     publicContent("pathway"),
+    publicContent("homeowner-guide", "homeowner-guide"),
   ]);
   const catalog =
       catalogResult.status === "fulfilled"
@@ -287,56 +280,69 @@ export async function ConnectedEducation() {
     <div className="learning-page container">
       <header className="public-page-intro education-hero">
         <div className="education-hero-left">
-          <p className="public-eyebrow section-tag">FOR SPECIALISTS</p>
-          <h1>
-            Grow your professional knowledge.
-            <br />
-            Choose your path.
-          </h1>
-          <div className="public-intro-copy education-intro-below">
-            <p>
-              Explore education and certification options for your specialty.
-              Restored Healthy Homes connects professionals to external
-              providers; we do not train or certify professionals.
-            </p>
-            <p>
-              Educational pathways do not verify a listing’s credentials or
-              grant profile badges. Confirm requirements directly with the
-              provider.
-            </p>
-          </div>
+          <h1>Certifications</h1>
+          <EducationDestinations />
         </div>
       </header>
-      {catalogResult.status === "rejected" ||
-      contentResult.status === "rejected" ? (
-        <PendingContent title="Education" error />
-      ) : null}
-      <EducationPathwaysView
-        connected
-        pathways={catalog.map((category) => {
-          const f = items.find((i) => i.key === category.id)?.fields;
-          return {
-            category: { id: category.id, name: category.name },
-            pathway: f
-              ? {
-                  introduction: f.introduction,
-                  options: [
-                    {
-                      name: f.providerName,
-                      kind: certificationKinds.find((k) => k === f.kind)!,
-                      description: f.description,
-                      href: f.providerUrl as `https://${string}`,
-                    },
-                  ],
-                  requirements: f.requirements,
-                  steps: f.steps.split(/\r?\n/).filter(Boolean),
-                  timeline: f.timeline,
-                  costs: f.costs,
-                }
-              : undefined,
-          };
-        })}
+      <HomeownerGuide
+        fields={
+          guideResult.status === "fulfilled"
+            ? guideResult.value.items[0]?.fields
+            : undefined
+        }
+        catalog={
+          catalogResult.status === "fulfilled" ? catalogResult.value : []
+        }
+        unavailable={guideResult.status === "rejected"}
       />
+      <section
+        id="professional-training"
+        tabIndex={-1}
+        className="education-training"
+      >
+        <h2>Professional training pathways</h2>
+        <div className="public-intro-copy education-intro-below">
+          <p>
+            Explore education and certification options for your specialty.
+            Restored Healthy Homes connects professionals to external providers;
+            we do not train or certify professionals.
+          </p>
+          <p>
+            Educational pathways do not verify a listing’s credentials or grant
+            profile badges. Confirm requirements directly with the provider.
+          </p>
+        </div>
+        {catalogResult.status === "rejected" ||
+        contentResult.status === "rejected" ? (
+          <PendingContent title="Education" error />
+        ) : null}
+        <EducationPathwaysView
+          connected
+          pathways={catalog.map((category) => {
+            const f = items.find((i) => i.key === category.id)?.fields;
+            return {
+              category: { id: category.id, name: category.name },
+              pathway: f
+                ? {
+                    introduction: f.introduction,
+                    options: [
+                      {
+                        name: f.providerName,
+                        kind: certificationKinds.find((k) => k === f.kind)!,
+                        description: f.description,
+                        href: f.providerUrl as `https://${string}`,
+                      },
+                    ],
+                    requirements: f.requirements,
+                    steps: f.steps.split(/\r?\n/).filter(Boolean),
+                    timeline: f.timeline,
+                    costs: f.costs,
+                  }
+                : undefined,
+            };
+          })}
+        />
+      </section>
       <aside className="public-closing-band education-closing-cta">
         <div className="closing-cta-content">
           <p className="section-tag">JOIN OUR DIRECTORY</p>

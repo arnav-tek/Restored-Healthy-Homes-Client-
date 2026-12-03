@@ -122,6 +122,94 @@
 .contact-content .public-page-actions {
   margin-top: 8px;
 }
+.contact-email-panel address {
+  margin-block-end: 8px;
+  font-style: normal;
+}
+.content-email {
+  overflow-wrap: anywhere;
+}
+.contact-reasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  list-style: none;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+}
+.contact-reasons > li {
+  min-width: 0;
+}
+.legal-content .legal-content-list {
+  list-style: disc;
+  padding-inline-start: 1.5em;
+  margin-block: 16px 24px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.legal-content-list li + li {
+  margin-block-start: 8px;
+}
+.education-destinations {
+  flex-wrap: wrap;
+}
+.education-training,
+.homeowner-guide,
+.guide-specialty {
+  scroll-margin-top: 120px;
+}
+.education-training,
+.homeowner-guide {
+  margin-block: 32px 56px;
+}
+.guide-specialty-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.guide-specialty-index a {
+  height: 100%;
+}
+.guide-specialty {
+  margin-block: 20px;
+  padding: clamp(18px, 3vw, 32px);
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.guide-specialty h4 {
+  margin-block: 20px 8px;
+}
+.guide-specialty ul {
+  list-style: disc;
+  padding-inline-start: 1.4em;
+}
+.guide-specialty li + li {
+  margin-block-start: 8px;
+}
+.guide-credentials > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--border);
+}
+.guide-credentials dt {
+  font-weight: 700;
+}
+.guide-credentials dd {
+  margin: 0;
+}
+.guide-note {
+  margin-block-start: 20px;
+  border-inline-start: 3px solid var(--color-brown);
+  padding-inline-start: 16px;
+}
+@media (max-width: 600px) {
+  .guide-credentials > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
 .public-content-page .resource-article {
   padding: clamp(24px, 3vw, 40px);
 }

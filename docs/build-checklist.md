@@ -1,5 +1,25 @@
 # Build milestones and acceptance
 
+## December 3, 2026 pricing revision
+
+- [x] Demo and staging catalogs corrected. Verified all eight staging rates and retained database protection on existing prices.
+- [x] Local pricing and single-category application show the new-member offer. Verified connected public pricing and the shared application behavior down to 320px.
+- [ ] Authenticated staging application check requires a designated member session. The public Vercel page shows updated rates. The offer copy awaits a frontend release. Stripe, billing details and payment collection remain deferred.
+
+## Homeowner certification guide — 2026-12-02
+
+- [x] Separate homeowner and professional destinations on Certifications. Guide uses saved category labels and stable section IDs.
+- [x] Exact private CMS draft of eight specialties, 37 credential pairs and 40 questions. Isolated version and publication checks and desktop/mobile preview comparison passed.
+- [ ] Authorized staging admin import and editorial approval before public publication. See the backend handoff and the ignored private draft/review package.
+
+
+## Client Contact and Legal Disclaimer copy — 2026-12-02
+
+- [x] Contact layout, legal headings/lists/date, exact client wording in importable CMS drafts, working mailto links and footer navigation.
+- [x] Compared the DOCX with public and admin preview renders at 1440px and 320px. Isolated exact-payload checks covered repeat imports, stale versions, draft privacy and publication. Live anonymous footer and access checks passed.
+- [ ] Both drafts are prepared. Hosted staging save, preview and publication require an authorized website admin session. See the backend handoff and the ignored local `output/contact-legal-drafts/` folder.
+
+
 ## Connected featured controls and operational reporting — 2026-11-16
 
 - [x] Current-admin editorial selection/removal with saved versions, immutable history, retained failed/stale drafts and bounded candidate/selection pages. Existing featured entitlement remains read only; no membership, approval or credential activation.
@@ -17,7 +37,7 @@
 - [x] Connected safe public routes and pending/error/404 states; no fictional fallback or automatically published client copy. Pricing continues using the saved category catalog with application links and no checkout.
 - [x] New staging content and URL-validation migrations recorded (26 total), no seeded content or changed client categories. 73 isolated SQL, 28 controlled browser and 22 real anonymous staging checks passed; actual responsive public checks, eight focused demo cases (one recheck), 220 units/typecheck/lint/demo build are documented in the backend handoff.
 - [ ] Live authenticated admin/member publication, populated public persistence/privacy and independent concurrent-session acceptance: designated usable sessions and disposable authorized content required.
-- [ ] Approved articles, education/provider details, company story/why, film/poster/English captions/transcript, public contacts and client-supplied legal wording/placement. All remain unpublished.
+- [ ] Approved articles, education/provider details, company story/why, film/poster/English captions/transcript and any client-supplied Terms and Privacy wording. Contact and Disclaimer copy is prepared as noted above.
 - [ ] Application-email setup remains deferred; no provider, worker registration, scheduler or sending enabled by this task.
 
 
@@ -34,10 +54,10 @@
 
 - [x] Existing connected search extended with explicit city/ZIP candidate selection, shared URL filters, Any distance / 10 / 25 / 50 / 100 miles, nearest ordering and unchanged published-review semantics.
 - [x] New staging PostGIS migration recorded; private normalized approximate centers, owner-bound/versioned saves, public eligibility, GiST/radius queries, stable six-item pagination and explicit public projections. No legacy coordinate backfill or membership activation.
-- [x] Server-only Geoapify adapter, protected durable gateway/cache/budgets and honest missing-key state; provider access remains disabled.
+- [x] Server-only Geoapify adapter, protected durable gateway, cache, budgets and a clear missing-key state.
 - [x] On-demand MapLibre/OpenFreeMap map with current-page markers, overlap handling, safe keyboard popups, attribution and list/error/retry alternative. Existing desktop hero and mobile search priority preserved.
 - [x] Unit/PostGIS/anonymous hosted checks, typecheck/lint/demo build and focused desktop/mobile regressions; actual anonymous pages and controlled populated map reviewed at 1440/768/390/320px. See [exact evidence and operating instructions](location-search-handoff.md).
-- [ ] Approved Geoapify key, server-only gateway capability/hash registration and a real lookup test.
+- [x] On 2 December 2026, configured the local server keys, registered the staging gateway hash, and verified live city/ZIP lookup, cache reuse and browser search.
 - [ ] Designated confirmed A/B sessions/disposable owned listings and authorized eligible fixture for real saved-location persistence/isolation and populated hosted radius/nearest/map acceptance. Service coverage remains existing descriptive text, not inferred geography.
 - [ ] Separate production dependency/security review; current pre-existing audit advisories remain unresolved. No deployment or email activation in this feature.
 

@@ -11,6 +11,7 @@ import { resourceCategories } from "../domain/resource";
 import { parseCertification } from "./admin-editors";
 import { inquiryUuid } from "./connected-inquiry";
 import { parseReviewReason } from "./admin";
+import { guideCategories, parseGuideSection } from "../domain/homeowner-guide";
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const exact = (v: Record<string, unknown>, keys: string[]) =>
@@ -100,7 +101,18 @@ export function parseContentFields(
     return null;
   if (
     publishing &&
+    kind === "homeowner-guide" &&
+    (!result.title ||
+      !result.introduction ||
+      guideCategories.some(
+        ([id]) => !parseGuideSection(result[id], id === "healthy-trades"),
+      ))
+  )
+    return null;
+  if (
+    publishing &&
     kind !== "pathway" &&
+    kind !== "homeowner-guide" &&
     (!result.title || !result.summary || (kind !== "about" && !result.body))
   )
     return null;

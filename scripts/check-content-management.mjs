@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { tsImport } from "tsx/esm/api";
 import { openInquiryTestDatabase, a, b } from "./lib/inquiry-test-database.mjs";
 const db = await openInquiryTestDatabase();
 await db.exec(
@@ -18,6 +19,7 @@ for (const name of [
   "20261115210226_admin_category_management.sql",
   "20261115220610_connected_content_management.sql",
   "20261115221709_content_provider_url_validation.sql",
+  "20261202160610_homeowner_certification_guide.sql",
 ]) {
   if(name.endsWith('connected_content_management.sql')) await db.exec(`insert into rhh.articles(id,slug,title,category,summary,body,status) values('00000000-0000-4000-8000-000000000007','existing-published-url','Existing saved article','planning','Existing real-format editorial summary.','Existing saved article body must survive the migration unchanged.','published');
   insert into rhh.certification_pathways(category_id,introduction,provider_name,provider_url,qualification_kind,description,requirements,steps,timeline,costs,status) values('healthy-trades','Existing pathway introduction.','Existing provider','https://provider.example/legacy','Professional certification','Existing saved program description.','Existing saved entry requirements.',array['Existing saved first step'],'To be confirmed','To be confirmed','published');`);
@@ -102,7 +104,7 @@ await db.query('delete from auth.sessions where user_id=$1',[admin]);await denie
 await denied(()=>as(admin,()=>db.query('update rhh_private.content_changes set reason=$1',['forged'])),'42501');
 await denied(()=>db.query('delete from rhh_private.content_changes'),'42501');
 const empty=(kind)=>Object.fromEntries(Object.keys(spec[kind]).map(k=>[k,'']));
-const {contentFields:spec}=await import("../src/domain/site-content.ts");
+const {contentFields:spec}=await tsImport("../src/domain/site-content.ts", import.meta.url);
 for(const kind of ['about','contact','terms','privacy','disclaimer']) {
  const f=empty(kind);f.title='Synthetic '+kind;f.summary='Synthetic approved copy in isolated tests only.';if(kind==='about'){f.story='Synthetic story';f.why='Synthetic reason';}else f.body='Synthetic client-provided copy. This is isolated test content only.';
  let r=await rpc(admin,'rhh_admin_content',{action:'create',kind,key:kind,fields:f,reason:'Synthetic testing'});let row=r.items[0];eq((await read(kind)).items,[]);
@@ -116,5 +118,47 @@ for(const u of ['javascript:alert(1)','https://user:pass@provider.example','http
 r=await rpc(admin,'rhh_admin_content',{action:'publish',kind:'pathway',id:row.id,version:row.version,approved:true,reason:'Synthetic approval'});eq((await read('pathway','mold-inspection')).items[0].fields,pathway);
 eq((await db.query("select steps,status from rhh.certification_pathways where category_id='mold-inspection'")).rows[0],{steps:['Synthetic step one','Synthetic step two'],status:'published'});
 eq((await get()).total,9);
+
+const guideKind = "homeowner-guide";
+const guideIds = ["mold-inspection", "mold-remediation", "healthy-renovations", "healthy-builders", "healthy-trades", "healthy-designers", "health-practitioners", "mold-detection-dogs"];
+const syntheticFields = {
+  title: "Synthetic guide",
+  introduction: "Synthetic test overview.",
+  ...Object.fromEntries(guideIds.map((id) => [id, [
+    "Synthetic introduction.", "## Credential guidance", "Example | A plain meaning",
+    ...(id === "healthy-trades" ? ["## Trades notes", "- Synthetic trade note."] : []),
+    "## Questions", "- What would you ask?", "Synthetic closing note.",
+  ].join("\n\n")])),
+};
+const privateDraftPath = process.argv[2];
+const approvedSource = privateDraftPath ? JSON.parse(await readFile(privateDraftPath, "utf8")) : null;
+const imported = { action: "create", kind: guideKind, key: guideKind, fields: approvedSource?.fields ?? syntheticFields, reason: "Isolated draft import test" };
+const operate = (payload) => rpc(admin, "rhh_admin_content", payload);
+await denied(() => rpc(null, "rhh_admin_content", imported), "42501");
+await denied(() => rpc(a, "rhh_admin_content", imported), "42501");
+await denied(() => operate({ ...imported, key: "mold-inspection" }), "22023");
+await denied(() => operate({ ...imported, fields: { ...imported.fields, providerUrl: "https://example.invalid" } }), "22023");
+const guide = (await operate(imported)).items[0];
+eq(guide.fields, imported.fields);
+eq((await read(guideKind, guideKind)).items, []);
+await denied(() => operate(imported), "PT409");
+eq((await get()).total, 10);
+const edit = { action: "save", kind: guideKind, id: guide.id, version: guide.version, reason: "Compare saved draft" };
+const identical = await operate({ ...edit, fields: imported.fields });
+eq(identical.unchanged, true);
+eq(identical.items[0].version, guide.version);
+const incomplete = await operate({ ...edit, fields: { ...syntheticFields, "healthy-trades": "Missing required blocks" } });
+const publish = { action: "publish", kind: guideKind, id: guide.id, approved: true, reason: "Synthetic publication test" };
+await denied(() => operate({ ...publish, version: incomplete.items[0].version }), "22023");
+const ready = (await operate({ ...edit, version: incomplete.items[0].version, fields: syntheticFields })).items[0];
+await denied(() => operate({ ...publish, version: ready.version, approved: false }), "22023");
+const publishedGuide = (await operate({ ...publish, version: ready.version })).items[0];
+eq((await read(guideKind, guideKind)).items, [{ kind: guideKind, key: guideKind, fields: syntheticFields }]);
+const editedGuide = (await operate({ ...edit, version: publishedGuide.version, fields: imported.fields.title === syntheticFields.title ? { ...syntheticFields, title: "Edited draft only" } : imported.fields })).items[0];
+eq((await read(guideKind, guideKind)).items[0].fields, syntheticFields);
+await denied(() => operate({ ...publish, version: publishedGuide.version }), "PT409");
+await operate({ action: "unpublish", kind: guideKind, id: guide.id, version: editedGuide.version, reason: "Synthetic unpublish test" });
+eq((await read(guideKind, guideKind)).items, []);
+eq((await read('pathway','mold-inspection')).items[0].fields,pathway);
 console.log(`PASS: ${checks} isolated content assertions. Synthetic identities/data; not hosted authenticated acceptance or overlapping transactions.`);
 await db.close();

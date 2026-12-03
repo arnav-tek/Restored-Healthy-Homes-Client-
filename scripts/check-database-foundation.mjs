@@ -10,7 +10,10 @@ assert.equal((await db.query('select count(*)::int n from rhh.categories')).rows
 const catalogSource = await readFile(new URL('../src/domain/categories.ts', import.meta.url), 'utf8');
 const expectedCategories = [...catalogSource.matchAll(/id: "([^"]+)"[\s\S]*?name: "([^"]+)"[\s\S]*?monthlyUsd: (\d+)[\s\S]*?billingKey: "([^"]+)"/g)].map(([,id,name,price,billing_key]) => ({id,name,monthly_usd:Number(price),billing_key})).sort((a,b)=>a.id.localeCompare(b.id));
 assert.equal(expectedCategories.length,8);
-assert.deepEqual((await db.query('select id,name,monthly_usd,billing_key from rhh.categories order by id')).rows,expectedCategories);
+// The foundation fixture predates the December 3 forward pricing migration.
+const foundationPrices = { 'mold-inspection': 79, 'healthy-builders': 200 };
+assert.deepEqual((await db.query('select id,name,monthly_usd,billing_key from rhh.categories order by id')).rows,
+  expectedCategories.map(category => ({ ...category, monthly_usd: foundationPrices[category.id] ?? category.monthly_usd })));
 assert.equal((await db.query("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='rhh' and c.relkind='r' and c.relrowsecurity and c.relforcerowsecurity")).rows[0].n, 15);
 for (const approval of ['pending','approved','rejected']) for (const subscription of ['active','inactive','past_due','canceled','trialing','unpaid']) for (const suspended of [true,false]) {
   const { rows } = await db.query('select rhh.is_publicly_eligible($1,$2,$3) ok',[approval,subscription,suspended]);

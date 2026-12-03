@@ -10,7 +10,7 @@ export const categories: readonly Category[] = [
     id: "mold-inspection",
     name: "Mold Testing / Inspectors",
     description: "Understand mold and moisture concerns.",
-    monthlyUsd: 79,
+    monthlyUsd: 129,
     billingKey: "membership-inspection",
   },
   {
@@ -31,7 +31,7 @@ export const categories: readonly Category[] = [
     id: "healthy-builders",
     name: "Healthy Home Builders",
     description: "Bring healthy building into a new home.",
-    monthlyUsd: 200,
+    monthlyUsd: 129,
     billingKey: "membership-builders",
   },
   {

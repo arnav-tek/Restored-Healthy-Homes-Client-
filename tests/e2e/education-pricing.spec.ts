@@ -80,6 +80,9 @@ test("pricing renders exact catalog prices, full names and truthful membership/a
   await page.goto("/education");
   await mainNav(page, "Pricing");
   await expect(page).toHaveTitle(/Membership Pricing/);
+  await expect(page.getByRole("main")).toContainText(
+    "New professional members get their first month free. After that, membership is $129/month, or $79/month for Mold Detection Dogs.",
+  );
   await expect(page.locator(".membership-table tbody tr")).toHaveCount(8);
   for (const category of categories) {
     const row = page.locator(`[data-category-id="${category.id}"]`);
@@ -107,6 +110,39 @@ test("pricing renders exact catalog prices, full names and truthful membership/a
     .first()
     .press("Enter");
   await expect(page).toHaveURL(/\/list-your-business$/);
+});
+
+test("application shows the selected category rate after the free month", async ({
+  page,
+}, info) => {
+  if (info.project.name === "mobile")
+    await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/list-your-business");
+  const offer = page.getByText("First month free for new members, then", {
+    exact: false,
+  });
+  for (const [id, price] of [
+    ["mold-inspection", "$129"],
+    ["healthy-builders", "$129"],
+    ["mold-remediation", "$129"],
+    ["mold-detection-dogs", "$79"],
+  ]) {
+    const choice = page.locator(`input[name="categoryIds"][value="${id}"]`);
+    await choice.press("Space");
+    await expect(choice).toBeChecked();
+    await expect(offer).toHaveText(
+      `First month free for new members, then ${price}/month`,
+    );
+    if (id !== "mold-detection-dogs") await choice.uncheck();
+  }
+  await inspect(page, `application-offer-${info.project.name}`);
+  await page.locator('input[value="healthy-builders"]').check();
+  await expect(offer).toHaveCount(0);
+  await expect(page.locator("#category-help")).toContainText(
+    "combined pricing is pending confirmation. No payment is taken.",
+  );
+  await page.locator('input[value="mold-detection-dogs"]').uncheck();
+  await expect(offer).toHaveText("First month free for new members, then $129/month");
 });
 
 test("new navigation works signed in as professional and admin without changing identity", async ({

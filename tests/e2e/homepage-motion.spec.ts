@@ -1,61 +1,33 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("hero introduction stops within five seconds, never loops or restarts, and keeps content readable", async ({
+test("static hero preserves readable content, keyboard search and section reveals", async ({
   page,
 }, info) => {
-  // Sweep every section and card in the expanded homepage motion sequence.
   test.setTimeout(90000);
-  const mutations: string[] = [];
+  const unexpected: string[] = [];
   page.on("request", (request) => {
-    if (request.method() !== "GET") mutations.push(request.url());
+    if (
+      request.method() !== "GET" ||
+      /\.mp4$/i.test(new URL(request.url()).pathname)
+    )
+      unexpected.push(request.url());
   });
   await page.goto("/");
-  const video = page.locator(".hero-video-backdrop video");
+  const hero = page.locator(".home-hero");
+  const photo = hero.locator(".hero-photo-backdrop img");
+  await expect(photo).toHaveAttribute("alt", "");
   await expect
-    .poll(() =>
-      video.evaluate((element: HTMLVideoElement) => element.currentTime),
-    )
+    .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
-  expect(
-    await video.evaluate((element: HTMLVideoElement) => element.muted),
-  ).toBe(true);
-  await expect(video).toHaveAttribute("playsinline", "");
-  await expect(video).toHaveClass("has-frame");
-  await expect(page.getByText("Demo home footage", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /background video/ })).toHaveCount(0);
-  await expect(page.locator(".hero-motion-control")).toHaveCount(0);
-  await expect(video).not.toHaveAttribute("controls");
-  await expect(video).not.toHaveAttribute("loop");
-  // Native playback must stop while the hero is still visible, without a control.
-  await expect
-    .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused), {
-      timeout: 7000,
-    })
-    .toBe(true);
-  expect(await video.evaluate((element: HTMLVideoElement) => element.currentTime))
-    .toBeLessThanOrEqual(5);
+  await expect(hero.locator("video")).toHaveCount(0);
+  await expect(
+    hero.getByRole("button", { name: /video|playback|pause/i }),
+  ).toHaveCount(0);
   for (const section of await page.locator("[data-scroll-reveal]").all()) {
     await section.scrollIntoViewIfNeeded();
     await expect(section).toHaveAttribute("data-revealed", "true");
   }
-  await page.locator("#business-heading").scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused))
-    .toBe(true);
-  // The completed introduction retains its decoded frame after scrolling.
-  await expect(video).toHaveCSS("opacity", "1");
-  await page.evaluate(() => scrollTo(0, 0));
-  await video.evaluate(() => new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-  }));
-  await expect
-    .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused))
-    .toBe(true);
-  await page.locator("#business-heading").scrollIntoViewIfNeeded();
-  await expect
-    .poll(() => video.evaluate((element: HTMLVideoElement) => element.paused))
-    .toBe(true);
   await expect(page.locator("[data-revealed=true]")).toHaveCount(
     await page.locator("[data-scroll-reveal]").count(),
   );
@@ -72,137 +44,52 @@ test("hero introduction stops within five seconds, never loops or restarts, and 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.locator(".home-hero").screenshot({
-    path: `output/playwright/hero-motion-${info.project.name}.png`,
+    path: `output/playwright/hero-photo-${info.project.name}.png`,
   });
-  expect(mutations).toEqual([]);
+  const category = hero.getByLabel("Professional category");
+  await category.selectOption("mold-inspection");
+  await category.press("Tab");
+  const search = hero.getByRole("button", { name: "Search", exact: true });
+  await expect(search).toBeFocused();
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/directory\?.*category=mold-inspection/);
+  expect(unexpected).toEqual([]);
 });
 
-test("reduced motion and data saving keep the hero static without video controls", async ({
-  page,
-}) => {
-  const clips: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().endsWith("demo-living-room.mp4"))
-      clips.push(request.url());
-  });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const video = page.locator(".hero-video-backdrop video");
-  await expect(
-    page.getByRole("button", { name: /background video/ }),
-  ).toHaveCount(0);
-  await page.locator("#business-heading").scrollIntoViewIfNeeded();
-  await expect(video).not.toHaveAttribute("src");
-  await expect(page.locator("[data-revealed=true]")).toHaveCount(0);
-  expect(clips).toEqual([]);
-  await page.evaluate(() => scrollTo(0, 0));
-  await expect(video).not.toHaveAttribute("src");
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, "connection", {
-      configurable: true,
-      value: { saveData: true },
-    }),
-  );
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.reload();
-  await expect(
-    page.getByRole("button", { name: /background video/ }),
-  ).toHaveCount(0);
-  await expect(video).not.toHaveAttribute("src");
-  await expect(page.locator(".hero-video-backdrop img")).toBeVisible();
-});
-
-test("blocked autoplay retains the poster without adding a playback control", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const autoplay = Object.getOwnPropertyDescriptor(
-      HTMLMediaElement.prototype,
-      "autoplay",
-    )!;
-    // Model a browser declining automatic playback, including the native flag.
-    Object.defineProperty(HTMLMediaElement.prototype, "autoplay", {
-      ...autoplay,
-      set(this: HTMLMediaElement) {
-        autoplay.set!.call(this, false);
-      },
-    });
-    HTMLMediaElement.prototype.play = function () {
-      return Promise.reject(
-        new DOMException("Autoplay blocked", "NotAllowedError"),
-      );
-    };
-  });
-  await page.goto("/");
-  const video = page.locator(".hero-video-backdrop video");
-  await expect(video).toHaveAttribute("src", "/media/demo-living-room.mp4");
-  await expect(video).toHaveCSS("opacity", "0");
-  await expect(page.locator(".hero-video-backdrop img")).toBeVisible();
-  // Native `play` can fire before a decoder supplies the first frame.
-  await video.evaluate((element) => element.dispatchEvent(new Event("play")));
-  await expect(video).toHaveCSS("opacity", "0");
-  await expect(
-    page.getByRole("button", { name: /background video/ }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: "Search", exact: true }),
-  ).toBeEnabled();
-});
-
-test("video failure leaves a useful still-image fallback", async ({
-  page,
-  browserName,
-}) => {
-  await page.route("**/media/demo-living-room.mp4", (route) => route.abort());
-  await page.goto("/");
-  if (browserName === "webkit") {
-    // WebKit's native media transport can bypass request routing on Windows.
-    // An invalid media source exercises the actual decoder/error event instead.
-    await expect(page.locator(".hero-video-backdrop video")).toHaveAttribute(
-      "src", "/media/demo-living-room.mp4",
-    );
-    await page
-      .locator(".hero-video-backdrop video")
-      .evaluate((video: HTMLVideoElement) => {
-        video.src = "data:video/mp4;base64,AAAA";
-        video.load();
-      });
-  }
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Video unavailable. Still image shown." }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /background video/ }),
-  ).toHaveCount(0);
-  await expect(page.locator(".hero-video-backdrop img")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Search", exact: true }),
-  ).toBeEnabled();
-});
-
-test("no-script homepage remains visible with a poster and no video transfer", async ({
+test("no-script homepage loads the decorative photograph without an MP4", async ({
   browser,
-}) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
+}, info) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL: info.project.use.baseURL,
+    viewport: info.project.use.viewport,
+  });
   const clips: string[] = [];
+  const page = await context.newPage();
   page.on("request", (request) => {
-    if (request.url().endsWith("demo-living-room.mp4"))
+    if (/\.mp4$/i.test(new URL(request.url()).pathname))
       clips.push(request.url());
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /background video/ }),
-  ).toHaveCount(0);
-  await expect(page.locator(".hero-video-backdrop video")).not.toHaveAttribute(
-    "src",
-  );
-  await expect(page.locator(".hero-video-backdrop img")).toBeVisible();
+  const photo = page.locator(".hero-photo-backdrop img");
+  await expect(photo).toBeVisible();
+  await expect
+    .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator(".home-hero video")).toHaveCount(0);
   expect(clips).toEqual([]);
   await context.close();
+});
+
+test("reduced motion keeps section content visible without reveals", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator("#business-heading").scrollIntoViewIfNeeded();
+  await expect(page.locator("#business-heading")).toBeVisible();
+  await expect(page.locator("[data-revealed=true]")).toHaveCount(0);
 });
 
 test("profile city map loads only on request and preserves honest location/fallback links", async ({

@@ -97,6 +97,10 @@ export function ProfileFieldsEditor({
       return Array.isArray(raw) ? raw : [raw].filter(Boolean);
     },
   );
+  const [singleCategory, secondCategory] = catalog.filter(
+    (category) =>
+      category.active !== false && selectedCategoryIds.includes(category.id),
+  );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || disabled) return;
@@ -272,6 +276,12 @@ export function ProfileFieldsEditor({
           <div className="application-category-grid">
             {catalog.map((category) => {
               const isChecked = selectedCategoryIds.includes(category.id);
+              const price = formatMonthlyPrice(category.monthlyUsd);
+              const showOffer =
+                variant === "application" &&
+                category === singleCategory &&
+                !secondCategory &&
+                !category.previewPrice;
               return (
                 <label
                   key={category.id}
@@ -303,7 +313,9 @@ export function ProfileFieldsEditor({
                     <small className="category-choice-price">
                       {category.active === false
                         ? "Unavailable for selection"
-                        : `${formatMonthlyPrice(category.monthlyUsd)} / month${category.previewPrice ? " · preview" : ""}`}
+                        : showOffer
+                          ? `First month free for new members, then ${price}/month`
+                          : `${price} / month${category.previewPrice ? " · preview" : ""}`}
                     </small>
                   </span>
                 </label>
