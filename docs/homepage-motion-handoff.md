@@ -1,5 +1,15 @@
 # Homepage video, motion and remaining client updates
 
+## Responsive site navigation — 5 December 2026
+
+The December Vercel staging preview showed inline navigation at 1440px and the compact menu at 1280px and 390px. The local header now shows its inline link row from 1120px and uses a labeled Menu disclosure below it. The compact panel has 44px tap targets, a distinct account section and a full-width business CTA. It scrolls on short screens and retains the native no-JavaScript path. With scripts available, Escape restores focus, outside taps and link activation close the panel, and crossing the desktop breakpoint resets it.
+
+Connected-preview renders were reviewed at 1440, 1280, 768, 390 and 320px in `output/playwright/december-nav-*.png`. Chromium and WebKit passed touch navigation on a short 320px viewport with JavaScript enabled and disabled. Typecheck, lint, 230 unit tests, the demo build and the missing-mode build guard passed. The isolated Playwright run passed eight focused cases with seven intentional viewport skips. An earlier shared-build run encountered missing assets during a concurrent rebuild, so the clean result comes from `output/december-nav-isolated-e2e.log`. The published Vercel preview still serves the [December release](connected-vercel-preview-handoff.md#december-release-verification--4-december-2026).
+
+## Mobile navigation — 4 December 2026
+
+The public header uses a native disclosure so visitors can open the mobile menu and follow links before scripts load. After hydration, Escape returns focus to the toggle and taps outside the menu dismiss it. Connected preview checks passed in Chromium and WebKit at 320, 390 and 768 pixels with scripts enabled and disabled. The 1440px desktop links remained visible in both engines.
+
 ## Static homepage photograph — 4 December 2026
 
 Demo and connected mode now share a preloaded, server-rendered decorative photograph. The desktop gradient shades the copy and opens onto the oak staircase on the right. Below 821px a vertical gradient protects the stacked headline, search and statistics.

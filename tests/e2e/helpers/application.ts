@@ -47,7 +47,7 @@ export async function mainNav(page: Page, name: string) {
     await signIn(page, account && account !== "admin" ? account : "approved");
     return;
   }
-  const toggle = page.getByRole("button", { name: "Open navigation" });
+  const toggle = page.getByLabel("Navigation menu", { exact: true });
   if (await toggle.isVisible()) await toggle.click();
   const link = page
     .getByRole("navigation", { name: "Main navigation" })

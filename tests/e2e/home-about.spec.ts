@@ -312,7 +312,7 @@ test("refined pages reflow at 320px and with enlarged text; short-screen navigat
   await page.setViewportSize({ width: 390, height: 480 });
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Open navigation", exact: true })
+    .getByLabel("Navigation menu", { exact: true })
     .click();
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await nav
@@ -325,7 +325,7 @@ test("refined pages reflow at 320px and with enlarged text; short-screen navigat
     .getByRole("link", { name: "List Your Business", exact: true })
     .press("Escape");
   await expect(
-    page.getByRole("button", { name: "Open navigation", exact: true }),
+    page.getByLabel("Navigation menu", { exact: true }),
   ).toBeFocused();
   await inspect(page, "short-screen-navigation");
   expect(errors).toEqual([]);

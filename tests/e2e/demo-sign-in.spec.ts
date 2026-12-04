@@ -61,10 +61,7 @@ async function inspect(page: Page, name: string) {
   });
 }
 async function headerSignOut(page: Page) {
-  const menu = page.getByRole("button", {
-    name: "Open navigation",
-    exact: true,
-  });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) await menu.click();
   await page
     .getByRole("navigation", { name: "Main navigation" })

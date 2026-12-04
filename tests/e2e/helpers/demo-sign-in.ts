@@ -24,7 +24,7 @@ export async function signIn(page: Page, account = "approved") {
         .getByRole("link", { name: "Open your dashboard", exact: true })
         .click();
     else if (new URL(page.url()).pathname !== `/demo/${account === "admin" ? "admin" : "member"}`) {
-      const menu = page.getByRole("button", { name: "Open navigation", exact: true });
+      const menu = page.getByLabel("Navigation menu", { exact: true });
       if (await menu.isVisible()) await menu.click();
       await accountLink.click();
       await expect(page).toHaveURL(`/demo/${account === "admin" ? "admin" : "member"}`);

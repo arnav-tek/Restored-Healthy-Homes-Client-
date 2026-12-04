@@ -27,6 +27,7 @@ for (const file of [
   "20261112025714_inquiry_notification_outbox.sql",
   "20261112030645_notification_event_outcome_accuracy.sql",
   "20261112031605_restrict_notification_worker_routing_updates.sql",
+  "20261204221458_account_navigation_role.sql",
 ]) {
   if (file === "20261112001903_isolate_executor_identity_lookup.sql")
     await db.exec(
@@ -123,6 +124,20 @@ for (const invalid of [
   await db.exec("rollback");
 }
 await db.query("insert into auth.sessions(id,user_id) values($1,$1)", [admin]);
+assert.equal(await rpc(admin, "rhh_account_navigation_role"), "admin");
+assert.equal(await rpc(a, "rhh_account_navigation_role"), "member");
+assert.equal(await rpc(b, "rhh_account_navigation_role"), "member");
+assertions += 3;
+await denies(
+  () => rpc(a, "rhh_account_navigation_role", [admin]),
+  /does not exist/,
+);
+for (const uid of ["", unconfirmed]) {
+  await denies(
+    () => rpc(uid, "rhh_account_navigation_role"),
+    /confirmed_identity_required/,
+  );
+}
 await denies(() => rpc("", "rhh_admin_workspace"), /admin_required/);
 await denies(() => rpc(a, "rhh_admin_workspace"), /admin_required/);
 await denies(() => rpc(unconfirmed, "rhh_admin_workspace"), /admin_required/);
@@ -135,6 +150,8 @@ await asMember(a, "select set_config('request.jwt.claims',$1,false)", [
 ]);
 await denies(() => rpc(a, "rhh_admin_workspace"), /admin_required/);
 const made = await rpc(a, "rhh_create_application", [profile]);
+assert.equal(await rpc(a, "rhh_account_navigation_role"), "member");
+assertions++;
 await rpc(b, "rhh_create_application", [
   { ...profile, businessName: "Private member B" },
 ]);
@@ -427,6 +444,7 @@ for (const role of ["anon", "authenticated"]) {
           "rhh_submit_inquiry",
         ]
       : [
+          "rhh_account_navigation_role",
           "rhh_admin_decide",
           "rhh_admin_inquiry_email_jobs",
           "rhh_admin_workspace",
@@ -464,6 +482,10 @@ for (const [uid, name, message] of [
   await denies(() => rpc(uid, name), message);
   await db.query("delete from auth.sessions where user_id=$1", [uid]);
   await denies(() => rpc(uid, name), message);
+  await denies(
+    () => rpc(uid, "rhh_account_navigation_role"),
+    /confirmed_identity_required/,
+  );
   if (uid === admin)
     await denies(
       () =>
@@ -483,6 +505,10 @@ for (const [uid, name, message] of [
     b,
   ]);
   await denies(() => rpc(uid, name), message);
+  await denies(
+    () => rpc(uid, "rhh_account_navigation_role"),
+    /confirmed_identity_required/,
+  );
   await db.query("select set_config('request.jwt.claim.session_id','',false)");
 }
 await denies(
@@ -498,6 +524,8 @@ await db.query("update rhh.accounts set role='member' where user_id=$1", [
   admin,
 ]);
 await denies(() => rpc(admin, "rhh_admin_workspace"), /admin_required/);
+assert.equal(await rpc(admin, "rhh_account_navigation_role"), "member");
+assertions++;
 await denies(
   () =>
     rpc(admin, "rhh_admin_decide", [
@@ -511,6 +539,10 @@ await denies(
   /admin_required/,
 );
 await db.exec("set role anon");
+await denies(
+  () => db.query("select public.rhh_account_navigation_role()"),
+  /permission denied/,
+);
 await denies(
   () => db.query("select public.rhh_admin_workspace()"),
   /permission denied/,

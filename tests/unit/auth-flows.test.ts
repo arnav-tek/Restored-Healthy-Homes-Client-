@@ -214,7 +214,9 @@ test("login cookie persists across new requests and logout removes session cooki
       ? Response.json(session())
       : url.endsWith("/user")
         ? Response.json(user)
-        : new Response(null, { status: 204 }),
+        : url.endsWith("/rhh_account_navigation_role")
+          ? Response.json("member")
+          : new Response(null, { status: 204 }),
   );
   const login = await handleAuthPost(
     post("login", { ...fields, returnTo: "//evil.invalid" }),
@@ -244,6 +246,23 @@ test("login cookie persists across new requests and logout removes session cooki
     null,
   );
   assert.equal((await proxy(new NextRequest(`${origin}/admin`))).status, 200); // Route and RPC enforce the protected role.
+});
+
+test("admin login uses the lightweight role lookup for its protected return path", async (t) => {
+  setup(t);
+  const databasePaths: string[] = [];
+  transport(t, (url) => {
+    if (url.includes("grant_type=password")) return Response.json(session());
+    if (url.endsWith("/user")) return Response.json(user);
+    databasePaths.push(new URL(url).pathname);
+    return Response.json("admin");
+  });
+  const login = await handleAuthPost(
+    post("login", { ...fields, returnTo: "/admin/content" }),
+    "login",
+  );
+  assert.deepEqual(await login.json(), { redirect: "/admin/content" });
+  assert.deepEqual(databasePaths, ["/rest/v1/rpc/rhh_account_navigation_role"]);
 });
 test("recovery responses do not reveal account existence or delivery availability", async (t) => {
   setup(t);

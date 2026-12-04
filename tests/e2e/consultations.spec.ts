@@ -25,7 +25,7 @@ test("consultation navigation and responsive page keep the proposed offer and de
   await expect(
     page.getByRole("heading", { name: "Have a specific project in mind?" }),
   ).toBeVisible();
-  const menu = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) await menu.press("Enter");
   await page
     .getByRole("navigation", { name: "Main navigation" })

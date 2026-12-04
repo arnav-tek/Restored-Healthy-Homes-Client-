@@ -21,6 +21,10 @@ export type AuthDatabase = {
     Tables: Record<never, never>;
     Views: Record<never, never>;
     Functions: {
+      rhh_account_navigation_role: {
+        Args: Record<never, never>;
+        Returns: "member" | "admin";
+      };
       rhh_admin_operations: {Args:{payload:Record<string,unknown>};Returns:unknown};
       rhh_admin_content: { Args: {payload:Record<string,unknown>}; Returns:unknown };
       rhh_public_content: { Args: {kind_name:string; content_key?:string; page_number?:number; category_filter?:string}; Returns:unknown };

@@ -95,7 +95,7 @@ test("card groups stagger within a short delay and navigation discovers new page
   // A Next Link transition keeps the shared layout/observer component mounted.
   const about = page.locator(".site-header a[href='/about']");
   if (!(await about.isVisible())) {
-    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByLabel("Navigation menu", { exact: true }).click();
   }
   await about.click();
   await expect(page).toHaveURL(/\/about$/);

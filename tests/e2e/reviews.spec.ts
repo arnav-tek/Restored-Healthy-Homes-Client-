@@ -47,10 +47,7 @@ async function fillReview(page: Page, body = sampleBody) {
   await page.getByLabel("Written review", { exact: true }).fill(body);
 }
 async function signOut(page: Page) {
-  const menu = page.getByRole("button", {
-    name: "Open navigation",
-    exact: true,
-  });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) await menu.click();
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -242,7 +239,10 @@ test("professional-scoped drafts survive navigation; sign-out discards drafts bu
   page.once("dialog", (dialog) => dialog.accept());
   await signOut(page);
   await expect(page).toHaveURL("/login");
-  await expect(page.locator("#primary-navigation")).not.toHaveClass(/is-open/);
+  await expect(page.locator(".mobile-navigation-toggle")).not.toHaveAttribute(
+    "open",
+    "",
+  );
   await signIn(page, "admin");
   await browseProfile(page, "Fern & Field Inspections");
   await expect(page.getByLabel("Written review", { exact: true })).toHaveValue(

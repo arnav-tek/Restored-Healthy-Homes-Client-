@@ -1,5 +1,11 @@
 # Connected Vercel staging preview — 17 November 2026
 
+## December release verification — 4 December 2026
+
+The client-preview alias already resolves to READY Preview deployment `dpl_FkthGgAFHhxgkjawDfaNdFsihDwa`. Vercel metadata identifies `d8f8faf3b0fffcdfc76f47edcaadcb00a157eb48` in staging mode with `npm run build`. The tracked hero WebP matches the hosted file byte for byte. Signed-out checks passed at 1440 and 320 pixels, including category search and zero homepage MP4 requests. Pricing showed seven $129 monthly rates, $79 for Mold Detection Dogs, and the first-month offer. Verified the existing deployment without replacing it. The local mobile navigation changes are outside this release.
+
+Staging has no Contact, Disclaimer or homeowner-guide record. The existing site serves its pending content pages and the anonymous CMS request is denied. The prepared JSON files still need saving through an authorized website-admin session. Publish Contact and Disclaimer when client approval is confirmed. Save the guide as a draft for editorial review.
+
 Published committed source `f3fb577d5fe5d20d04a9281b175a852e8661ebe7` to the existing Vercel client-preview alias:
 
 https://restored-healthy-homes-client.vercel.app/

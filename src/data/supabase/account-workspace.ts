@@ -36,15 +36,15 @@ export async function loadAccountNavigation(
 ) {
   try {
     if (!(await authenticatedIdentity(client))) return "anonymous" as const;
-    try {
-      await loadAdminWorkspace(client);
-      return "admin" as const;
-    } catch (error) {
-      if (error instanceof MemberDataError && error.kind === "denied")
-        return "member" as const;
-      throw error;
-    }
+    const { data, error } = await client.rpc("rhh_account_navigation_role");
+    if (
+      error?.code === "42501" &&
+      error.message === "confirmed_identity_required"
+    )
+      return "anonymous" as const;
+    if (!error && (data === "admin" || data === "member")) return data;
   } catch {
-    return "unavailable" as const;
+    // Auth and database transport failures both use the unavailable state.
   }
+  return "unavailable" as const;
 }

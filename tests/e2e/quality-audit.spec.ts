@@ -29,12 +29,12 @@ test("keyboard skip link, mobile escape and public form errors preserve focus", 
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
-  const menu = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) {
     await menu.press("Enter");
     await expect(
-      page.getByRole("button", { name: "Close navigation" }),
-    ).toHaveAttribute("aria-expanded", "true");
+      page.getByRole("navigation", { name: "Main navigation" }),
+    ).toBeVisible();
     // Mobile WebKit's default Tab preference skips ordinary links. Exercise
     // Escape from an explicitly focused navigation descendant in every engine.
     await page
@@ -42,11 +42,11 @@ test("keyboard skip link, mobile escape and public form errors preserve focus", 
       .getByRole("link", { name: "Find Specialists", exact: true })
       .press("Escape");
     await expect(
-      page.getByRole("button", { name: "Open navigation" }),
+      page.getByLabel("Navigation menu", { exact: true }),
     ).toBeFocused();
     await expect(
-      page.getByRole("button", { name: "Open navigation" }),
-    ).toHaveAttribute("aria-expanded", "false");
+      page.getByRole("navigation", { name: "Main navigation" }),
+    ).toBeHidden();
   }
   await page.getByRole("button", { name: "Preview signup" }).press("Enter");
   await expect(page.getByLabel("Email address", { exact: true })).toBeFocused();

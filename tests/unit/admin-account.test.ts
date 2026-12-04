@@ -63,25 +63,25 @@ function setup(t: TestContext, confirmed = true) {
     user_metadata: { role: "admin" },
     created_at: "2026-11-08T00:00:00Z",
   };
-  const token =
-    [
-      { alg: "HS256", typ: "JWT" },
-      { sub: user.id, exp, iat: exp - 3600, aud: "authenticated" },
-    ]
-      .map((v) => Buffer.from(JSON.stringify(v)).toString("base64url"))
-      .join(".") + ".c2lnbmF0dXJl";
-  const session = {
-    access_token: token,
-    refresh_token: "synthetic-refresh",
-    expires_in: 3600,
-    expires_at: exp,
-    token_type: "bearer",
-    user,
-  };
-  return {
-    user,
-    cookie: `sb-xjecnuebalmmblowmtks-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`,
-  };
+  function sessionCookie(account = user) {
+    const token =
+      [
+        { alg: "HS256", typ: "JWT" },
+        { sub: account.id, exp, iat: exp - 3600, aud: "authenticated" },
+      ]
+        .map((v) => Buffer.from(JSON.stringify(v)).toString("base64url"))
+        .join(".") + ".c2lnbmF0dXJl";
+    const session = {
+      access_token: token,
+      refresh_token: "synthetic-refresh",
+      expires_in: 3600,
+      expires_at: exp,
+      token_type: "bearer",
+      user: account,
+    };
+    return `sb-xjecnuebalmmblowmtks-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+  }
+  return { user, cookie: sessionCookie(), sessionCookie };
 }
 function req(
   method: string,
@@ -351,8 +351,8 @@ test("account landing resolves database admins, preserves members and fails clos
   );
 });
 
-test("account navigation uses validated identity and database authorization rather than metadata", async (t) => {
-  const { user, cookie } = setup(t);
+test("account navigation uses only the current authenticated caller's lightweight role lookup", async (t) => {
+  const { user, cookie, sessionCookie } = setup(t);
   const { createRequestSupabaseClient } =
     await import("../../src/data/supabase/server");
   const { loadAccountNavigation } =
@@ -362,36 +362,73 @@ test("account navigation uses validated identity and database authorization rath
     getAll: () => request.cookies.getAll(),
     setAll: () => {},
   });
+  const otherUser = { ...user, id: "00000000-0000-4000-8000-000000000002" };
+  const otherRequest = req("GET", null, sessionCookie(otherUser));
+  const otherClient = createRequestSupabaseClient({
+    getAll: () => otherRequest.cookies.getAll(),
+    setAll: () => {},
+  });
   const anonymous = createRequestSupabaseClient({
     getAll: () => [],
     setAll: () => {},
   });
-  let adminStatus = 403,
-    confirmed = true;
-  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
-    if (String(input).endsWith("/user"))
-      return Response.json({
-        ...user,
-        email_confirmed_at: confirmed ? user.email_confirmed_at : null,
-      });
-    return adminStatus === 200
-      ? Response.json(adminWorkspace)
-      : Response.json(
-          {
-            code: adminStatus === 403 ? "42501" : "XX000",
-            message: "unavailable",
-          },
-          { status: adminStatus },
+  let role = "member",
+    confirmed = true,
+    revokedSession = false,
+    unavailable = false;
+  const requests: string[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      requests.push(path);
+      const claims = new Headers(init?.headers)
+        .get("authorization")
+        ?.split(".")[1];
+      const caller = claims
+        ? JSON.parse(Buffer.from(claims, "base64url").toString()).sub
+        : undefined;
+      if (caller !== user.id && caller !== otherUser.id)
+        return new Response(null, { status: 401 });
+      if (path === "/auth/v1/user")
+        return Response.json({
+          ...(caller === user.id ? user : otherUser),
+          email_confirmed_at: confirmed ? user.email_confirmed_at : null,
+        });
+      if (path !== "/rest/v1/rpc/rhh_account_navigation_role")
+        return new Response(null, { status: 404 });
+      if (init?.cache !== "no-store" || init?.body !== "{}")
+        return new Response(null, { status: 400 });
+      if (revokedSession)
+        return Response.json(
+          { code: "42501", message: "confirmed_identity_required" },
+          { status: 403 },
         );
-  });
+      if (unavailable) return new Response(null, { status: 503 });
+      return Response.json(caller === user.id ? role : "member");
+    },
+  );
   assert.equal(await loadAccountNavigation(anonymous), "anonymous");
-  assert.equal(await loadAccountNavigation(client), "member"); // Metadata says admin, database denies it.
-  adminStatus = 200;
+  assert.deepEqual(requests, []);
+  assert.equal(await loadAccountNavigation(client), "member"); // Metadata claims admin.
+  role = "admin";
   assert.equal(await loadAccountNavigation(client), "admin");
-  adminStatus = 403;
+  assert.equal(await loadAccountNavigation(otherClient), "member");
+  role = "member";
   assert.equal(await loadAccountNavigation(client), "member");
-  adminStatus = 503;
+  revokedSession = true;
+  assert.equal(await loadAccountNavigation(client), "anonymous");
+  revokedSession = false;
+  unavailable = true;
+  assert.equal(await loadAccountNavigation(client), "unavailable");
+  unavailable = false;
+  role = "owner"; // Unexpected role responses fail closed.
   assert.equal(await loadAccountNavigation(client), "unavailable");
   confirmed = false;
   assert.equal(await loadAccountNavigation(client), "anonymous");
+  assert.deepEqual(
+    [...new Set(requests)],
+    ["/auth/v1/user", "/rest/v1/rpc/rhh_account_navigation_role"],
+  );
 });

@@ -266,7 +266,7 @@ test("Q&A screens handle long titles, errors, empty states and accessible naviga
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  const menu = page.getByRole("button", { name: "Open navigation" });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) await menu.press("Enter");
   await page
     .getByRole("navigation", { name: "Main navigation" })
@@ -276,7 +276,7 @@ test("Q&A screens handle long titles, errors, empty states and accessible naviga
   if (testInfo.project.name === "desktop") {
     await page.setViewportSize({ width: 900, height: 1000 });
     await expect(
-      page.getByRole("button", { name: "Open navigation" }),
+      page.getByLabel("Navigation menu", { exact: true }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

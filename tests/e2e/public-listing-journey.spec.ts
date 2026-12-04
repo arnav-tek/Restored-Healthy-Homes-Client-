@@ -296,10 +296,7 @@ test("membership failures, suspension and rejection remove publication; accepted
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
   }
-  const menu = page.getByRole("button", {
-    name: "Open navigation",
-    exact: true,
-  });
+  const menu = page.getByLabel("Navigation menu", { exact: true });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.locator("[data-demo-account]")).toHaveCount(0);

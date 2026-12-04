@@ -4,6 +4,7 @@ import type { Category } from "@/domain/categories";
 import type { PublicListingLocation } from "@/domain/home-statistics";
 import { ConnectedSearchForm } from "@/features/directory/connected-search-form";
 import { defaultSearch } from "@/domain/directory-search";
+import styles from "./preview-statistics.module.css";
 export function ConnectedHomeSearch({
   catalog,
   unavailable,
@@ -40,6 +41,26 @@ export function ConnectedHomeStatistics({
       </section>
     );
   const unique = [...new Map(listings.map((p) => [p.id, p])).values()];
+  if (unique.length === 0)
+    return (
+      <section className="home-statistics" aria-label="Sample directory statistics" data-testid="home-statistics">
+        <div className={styles.card}>
+          <p className={styles.caption}>Directory preview · Sample figures</p>
+          <dl className={styles.metrics}>
+            {[
+              ["Professionals", "24"],
+              ["States represented", "8"],
+              ["Average rating", "4.8 / 5"],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    );
   const states = new Set(
     unique.map((p) => p.state.trim().toUpperCase()).filter(Boolean),
   );
@@ -116,11 +137,6 @@ export function ConnectedHomeStatistics({
           </p>
         </details>
       </div>
-      {!unique.length && (
-        <p className="home-stats-empty-notice">
-          No public professionals are published yet.
-        </p>
-      )}
     </section>
   );
 }

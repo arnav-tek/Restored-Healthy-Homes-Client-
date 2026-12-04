@@ -4,6 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { categories } from "../../src/domain/categories";
 import { mkdir } from "node:fs/promises";
 import { section } from "./helpers/dashboard";
+import { previewUrl } from "./helpers/preview-url";
 
 test("directory category interactions, disclosure and back navigation", async ({
   page,
@@ -40,7 +41,7 @@ test("invalid category empty state and recoverable adapter error", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Reset search" }).click();
   await expect(page.getByTestId("professional-card")).toHaveCount(6);
-  await page.goto("http://127.0.0.1:3101/directory");
+  await page.goto(previewUrl("/directory", true));
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "The directory couldn’t load",
   );
@@ -52,34 +53,88 @@ test("mobile menu supports touch, keyboard, Escape, and route dismissal", async 
 }, testInfo) => {
   test.skip(
     testInfo.project.name === "desktop",
-    "Disclosure navigation applies below 1280px",
+    "Disclosure navigation is exercised on tablet and mobile",
   );
-  await page.goto("/");
-  const toggle = page.getByRole("button", { name: "Open navigation" });
+  await page.goto("/about");
+  const toggle = page.getByLabel("Navigation menu", { exact: true });
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
   await toggle.tap();
   await expect(
-    page.getByRole("button", { name: "Close navigation" }),
-  ).toHaveAttribute("aria-expanded", "true");
+    nav.getByRole("link", { name: "About Us", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.locator(".site-header").tap({ position: { x: 4, y: 4 } });
+  await expect(nav).toBeHidden();
+  await toggle.tap();
+  await expect(nav).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(nav).toBeHidden();
   await expect(toggle).toBeFocused();
   await toggle.press("Enter");
   await page.keyboard.press("Tab");
   await expect(
-    page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Find Specialists", exact: true }),
+    nav.getByRole("link", { name: "Find Specialists", exact: true }),
   ).toBeFocused();
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "Find Specialists" })
-    .tap();
+  await nav.getByRole("link", { name: "Find Specialists" }).tap();
   await expect(page).toHaveURL(/directory/);
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(nav).toBeHidden();
   await page
     .getByRole("banner")
     .getByRole("link", { name: "Restored Healthy Homes — home", exact: true })
     .press("Enter");
   await expect(page).toHaveURL("/");
+});
+
+test("laptop navigation stays inline and returning to compact mode closes the menu", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Explicit widths are tested once");
+  await page.setViewportSize({ width: 1119, height: 800 });
+  await page.goto("/pricing");
+  const header = page.getByRole("banner");
+  const toggle = header.getByLabel("Navigation menu", { exact: true });
+  const nav = header.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav).toBeHidden();
+  await toggle.click();
+  await expect(
+    nav.getByRole("link", { name: "Pricing", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+
+  for (const width of [1120, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(toggle).toBeHidden();
+    await expect(nav).toBeVisible();
+    const bounds = await nav.boundingBox();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(toggle).toBeVisible();
+  await expect(nav).toBeHidden();
+});
+
+test("mobile navigation opens and follows links with scripts disabled", async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Run once at 320px");
+  const context = await browser.newContext({
+    baseURL: testInfo.project.use.baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 700 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(nav).toBeHidden();
+    await page.getByLabel("Navigation menu", { exact: true }).tap();
+    await expect(nav).toBeVisible();
+    await nav.getByRole("link", { name: "Pricing", exact: true }).tap();
+    await expect(page).toHaveURL("/pricing");
+    await expect(nav).toBeHidden();
+  } finally {
+    await context.close();
+  }
 });
 
 test("shells, screenshots, overflow, accessibility and no browser errors", async ({

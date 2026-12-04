@@ -4,6 +4,12 @@ Target: **restored-healthy-homes-staging**, project `xjecnuebalmmblowmtks`. **Sa
 
 
 
+## Account navigation lookup — 5 December 2026
+
+The connected header and sign-in routing use the caller's no-argument `rhh_account_navigation_role` RPC after validating their Auth identity. The RPC checks current session and confirmation in the database and returns only the saved website role, with member as the default before account provisioning. Each request checks the current caller. Protected pages and APIs continue to authorize their own data reads and actions.
+
+Applied `20261204221458_account_navigation_role.sql` to verified staging `xjecnuebalmmblowmtks` as migration 30. Hosted readback confirmed authenticated-only execution and the real anonymous RPC returned 401. The local connected header showed Sign in. Signed-in member, administrator, revocation and cross-account behavior passed with controlled Auth and isolated database fixtures. Live signed-in verification needs designated member and administrator sessions.
+
 ## Homeowner certification guide — 2 December 2026
 
 `/education#homeowner-guide` and `/education#professional-training` serve homeowners and professionals. The professional category anchors remain `#pathway-{id}`. The guide uses `#guide-{id}`, saved category labels and the eight source IDs in their original order. Each specialty shows credential and meaning pairs, questions, its closing text and the extra Trades section where applicable. The protected Content editor exposes the title, introduction and eight editable specialty fields in one versioned guide. The entire guide uses the existing private draft, preview, approval, publication and unpublication workflow.

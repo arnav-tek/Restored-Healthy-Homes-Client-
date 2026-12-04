@@ -183,12 +183,12 @@ test("320px reflow, breakpoint menu and server content without JavaScript", asyn
   // Six page/viewport audits plus the no-script journey exceed a single-page budget.
   test.setTimeout(90000);
   test.skip(info.project.name !== "desktop", "Explicit viewports run once");
-  for (const width of [1359, 1360, 320]) {
+  for (const width of [1119, 1120, 320]) {
     await page.setViewportSize({ width, height: 844 });
     for (const route of ["education", "pricing"]) {
       await page.goto(`/${route}`);
       if (route === "education")
-        await page.locator("summary").first().press("Enter");
+        await page.locator("main summary").first().press("Enter");
       await inspect(page, `${route}-${width}`);
     }
     await mainNav(page, "Certifications");
@@ -200,8 +200,8 @@ test("320px reflow, breakpoint menu and server content without JavaScript", asyn
   });
   const noJs = await context.newPage();
   await noJs.goto(previewUrl("/education"));
-  await noJs.locator("summary").first().press("Enter");
-  await expect(noJs.locator("details").first()).toHaveAttribute("open", "");
+  await noJs.locator("main summary").first().press("Enter");
+  await expect(noJs.locator("main details").first()).toHaveAttribute("open", "");
   await noJs
     .getByRole("contentinfo")
     .getByRole("link", { name: "Membership pricing" })
