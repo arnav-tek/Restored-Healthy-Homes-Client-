@@ -140,12 +140,14 @@ export function LocationChoice({
           Selected: {choice.selected.label}
         </p>
       )}
-      <small>
-        <a href="https://www.geoapify.com/">Powered by Geoapify</a> ·{" "}
-        <a href="https://www.openstreetmap.org/copyright">
-          © OpenStreetMap contributors
-        </a>
-      </small>
+      {choice.candidates.length > 0 || choice.selected ? (
+        <small>
+          Powered by <a href="https://www.geoapify.com/">Geoapify</a> ·{" "}
+          <a href="https://www.openstreetmap.org/copyright">
+            © OpenStreetMap contributors
+          </a>
+        </small>
+      ) : null}
     </div>
   );
 }
